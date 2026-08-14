@@ -1,0 +1,5 @@
+__pycache__/
+.venv/
+scorer-pin/
+*.pyc
+MANIFEST.json

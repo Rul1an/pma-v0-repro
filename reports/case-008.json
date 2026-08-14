@@ -1,0 +1,15 @@
+{
+  "schema": "assay.privileged_mcp_action.verify.report.v0",
+  "profile": "privileged-mcp-action/v0",
+  "bundle_integrity": "pass",
+  "verdict": "invalid",
+  "findings": [
+    "decision: action.target_digest is null or absent (invalid under this profile)"
+  ],
+  "non_claims": [
+    "allow does not prove upstream delivery",
+    "deny does not establish maliciousness",
+    "caller-visible denial does not prove external side-effect absence",
+    "bundle integrity does not upgrade source class"
+  ]
+}
