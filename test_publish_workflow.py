@@ -46,10 +46,10 @@ TAG_RE = re.compile(
 REQUIRED_PERMS = {
     "contents": "read",
     "packages": "write",
-    "id-token": "write",
-    "attestations": "write",
 }
-FORBIDDEN_PERM_KEYS = frozenset({"pull-requests", "security-events"})
+FORBIDDEN_PERM_KEYS = frozenset(
+    {"pull-requests", "security-events", "id-token", "attestations"}
+)
 
 
 def _git_hash_object(path: Path) -> str:
@@ -142,18 +142,27 @@ class PermissionsTests(_WorkflowMixin, unittest.TestCase):
         self.assertEqual(perms.get("contents"), "read")
         self.assertEqual(perms.get("packages"), "write")
 
-    def test_permissions_id_token_and_attestations_write(self) -> None:
+    def test_permissions_id_token_and_attestations_absent(self) -> None:
         perms = self._permissions(self._workflow())
-        self.assertEqual(perms.get("id-token"), "write")
-        self.assertEqual(perms.get("attestations"), "write")
+        self.assertNotIn(
+            "id-token",
+            perms,
+            "id-token is unused without an actions/attest-* or OIDC consumer",
+        )
+        self.assertNotIn(
+            "attestations",
+            perms,
+            "attestations is unused without an actions/attest-* or OIDC consumer",
+        )
 
     def test_no_extra_permission_keys(self) -> None:
         perms = self._permissions(self._workflow())
         self.assertEqual(
             set(perms),
-            set(REQUIRED_PERMS),
-            "permissions: must be exactly contents/packages/id-token/attestations",
+            {"contents", "packages"},
+            "permissions: must be exactly contents and packages",
         )
+        self.assertEqual(set(perms), set(REQUIRED_PERMS))
         self.assertNotEqual(perms.get("contents"), "write")
         for key in FORBIDDEN_PERM_KEYS:
             self.assertNotIn(key, perms)
@@ -228,6 +237,17 @@ class CheckoutAndBuildTests(_WorkflowMixin, unittest.TestCase):
             "provenance must be true or mode=max",
         )
         self.assertRegex(text, r"(?m)^[ \t]+sbom:[ \t]*true[ \t]*$")
+
+
+class RunnerTests(_WorkflowMixin, unittest.TestCase):
+    def test_runs_on_ubuntu_24_04(self) -> None:
+        text = self._workflow()
+        self.assertRegex(
+            text,
+            r"(?m)^[ \t]+runs-on:[ \t]*ubuntu-24\.04[ \t]*$",
+            "runs-on must be ubuntu-24.04 (immutable pin, not ubuntu-latest)",
+        )
+        self.assertNotIn("ubuntu-latest", text)
 
 
 class TriggerTests(_WorkflowMixin, unittest.TestCase):
